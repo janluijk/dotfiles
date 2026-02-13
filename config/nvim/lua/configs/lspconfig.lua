@@ -1,40 +1,31 @@
 require("nvchad.configs.lspconfig").defaults()
 
-local lspconfig = require "lspconfig"
-local util = require "lspconfig/util"
+-- Suppress rust-analyzer "content modified" errors (error code -32801)
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(args)
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if not client then return end
+    local original = client.handlers or {}
+    for _, method in ipairs({ "textDocument/rename", "textDocument/prepareRename" }) do
+      local prev = original[method] or vim.lsp.handlers[method]
+      client.handlers[method] = function(err, result, ctx, config)
+        if err and err.code == -32801 then return end
+        return prev(err, result, ctx, config)
+      end
+    end
+  end,
+})
 
-local servers = { "rust_analyzer", "html", "cssls" }
-local nvlsp = require "nvchad.configs.lspconfig"
-
--- lsps with default config
-for _, lsp in ipairs(servers) do
-  lspconfig[lsp].setup {
-    on_attach = nvlsp.on_attach,
-    on_init = nvlsp.on_init,
-    capabilities = nvlsp.capabilities,
-  }
-end
-
-require("lspconfig").rust_analyzer.setup {}
-lspconfig.rust_analyzer.setup {
+vim.lsp.config("rust_analyzer", {
   filetypes = { "rust" },
-  root_dir = util.root_pattern "Cargo.toml",
+  root_markers = { "Cargo.toml" },
   settings = {
     ["rust-analyzer"] = {
       cargo = {
         allFeatures = true,
       },
-      diagnostics = {
-        enable = false,
-      },
     },
   },
-}
+})
 
-
--- configuring single server, example: typescript
--- lspconfig.ts_ls.setup {
---   on_attach = nvlsp.on_attach,
---   on_init = nvlsp.on_init,
---   capabilities = nvlsp.capabilities,
--- }
+vim.lsp.enable { "rust_analyzer", "html", "cssls" }

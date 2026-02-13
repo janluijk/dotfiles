@@ -79,5 +79,13 @@ map("n", "<leader>ad", "<cmd>ClaudeCodeDiffDeny<cr>", { desc = "Deny Claude diff
 
 map({"n", "v"}, "<leader>c", "<cmd>qa!<CR>", { desc = "Close all" })
 map({"n", "v"}, "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "Explorer" })
-map({"n", "v"}, "<leader>W", "<cmd>wa!<CR>", { desc = "Write" })
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(args)
+    vim.keymap.set("n", "gd", vim.lsp.buf.definition, { buffer = args.buf, desc = "Go to definition" })
+    vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, { buffer = args.buf, desc = "Rename symbol" })
+  end,
+})
+
+map({"n", "v"}, "<leader>w", "<cmd>w<CR>", { desc = "Save buffer" })
+map({"n", "v"}, "<leader>W", "<cmd>wa!<CR>", { desc = "Save all buffers" })
 
