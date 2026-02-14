@@ -89,6 +89,40 @@ local plugins = {
     end,
   },
   {
+    "mrcjkb/rustaceanvim",
+    version = "^6",
+    lazy = false,
+    init = function()
+      vim.g.rustaceanvim = {
+        server = {
+          settings = {
+            ["rust-analyzer"] = {
+              cargo = {
+                allFeatures = true,
+              },
+              diagnostics = {
+                styleLints = {
+                  enable = true,
+                },
+              },
+              completion = {
+                autoimport = {
+                  enable = true,
+                },
+              },
+              imports = {
+                granularity = {
+                  group = "module",
+                },
+                prefix = "self",
+              },
+            },
+          },
+        },
+      }
+    end,
+  },
+  {
     "coder/claudecode.nvim",
     lazy = false,
     config = true,
@@ -123,6 +157,23 @@ local plugins = {
         { "<leader>ab", desc = "Add buffer to Claude" },
         { "<leader>aa", desc = "Accept diff" },
         { "<leader>ad", desc = "Deny diff" },
+
+        -- LSP
+        { "<leader>l", group = "LSP" },
+        { "<leader>la", desc = "Code action" },
+        { "<leader>lr", desc = "Restart LSP" },
+        { "<leader>ld", desc = "Refresh diagnostics" },
+
+        -- Rename
+        { "<leader>r", group = "Rename" },
+        { "<leader>rn", desc = "Rename in project (LSP)" },
+        { "<leader>rf", desc = "Rename in file" },
+        { "<leader>rs", desc = "Rename in selection", mode = "v" },
+
+        -- Find / Search
+        { "<leader>f", group = "Find" },
+        { "<leader>fw", desc = "Search in project" },
+        { "<leader>ff", desc = "Find file" },
 
         -- File explorer
         { "<leader>e", desc = "Toggle explorer" },

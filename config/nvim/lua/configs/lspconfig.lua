@@ -16,16 +16,4 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
-vim.lsp.config("rust_analyzer", {
-  filetypes = { "rust" },
-  root_markers = { "Cargo.toml" },
-  settings = {
-    ["rust-analyzer"] = {
-      cargo = {
-        allFeatures = true,
-      },
-    },
-  },
-})
-
-vim.lsp.enable { "rust_analyzer", "html", "cssls" }
+vim.lsp.enable { "html", "cssls" }
