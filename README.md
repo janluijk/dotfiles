@@ -118,10 +118,26 @@ This takes down the Caelestia shell *and* the chess GUI at once, and looks like
 a config problem. Fix: `yay -S quickshell-git`. `install.sh --doctor` detects it.
 
 **Mouse dropouts.** The Glorious Model O (SINOWEALTH `258a:0036`) intermittently
-falls off the USB bus, occasionally coming back with no driver bound.
-`SUPER+ALT+M` rebinds it (`config/hypr/reset-mouse.sh`, needs the sudoers entry
-documented in that script). Recurring `error=-71` in `journalctl -k` is a
-physical-layer fault — cable or controller — which software can't fix.
+falls off the USB bus, sometimes coming back with no driver bound to its HID
+interfaces. `SUPER+ALT+M` rebinds it at the USB level. One-time setup:
+
+```sh
+./install.sh --install-mouse-fix
+```
+
+That installs a **root-owned** copy at `/usr/local/bin/reset-mouse` and grants
+it `NOPASSWD`. The root-owned copy is the point: granting `NOPASSWD` to the
+script in `~/dotfiles` would be passwordless root for anything, since you can
+edit it. Re-run the flag after editing the script, as the installed copy is a
+snapshot.
+
+Scope: this rebinds the device but does **not** cut VBUS, so it cannot
+cold-boot the mouse's microcontroller the way a physical replug does. It fixes
+the "enumerated but no driver attached" case only. Recurring `error=-71`
+(EPROTO) in `journalctl -k` is a physical-layer fault (cable or controller)
+that no software can fix; on the Model O it is usually the cable's strain
+relief. A software power-cycle is not an option either: the port hangs off the
+xHCI root hub, and root-hub ports do not implement per-port power switching.
 
 ## Layout
 

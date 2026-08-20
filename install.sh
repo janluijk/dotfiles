@@ -10,6 +10,9 @@
 #                                re-run the Caelestia installer even if it
 #                                has already been applied
 #   ./install.sh --doctor        only run the health checks
+#   ./install.sh --install-mouse-fix
+#                                install the root-owned mouse-reset helper
+#                                and its sudoers rule (needs sudo)
 #
 # ORDER MATTERS. `caelestia install` deliberately *dereferences symlinks into
 # real files* when it deploys its configs, so it has to run BEFORE dotbot.
@@ -36,11 +39,13 @@ CAELESTIA_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/dots-state.json
 DO_LINKS_ONLY=0
 DO_REINSTALL_SHELL=0
 DO_DOCTOR_ONLY=0
+DO_MOUSE_FIX_ONLY=0
 for arg in "$@"; do
   case "$arg" in
     --links-only)      DO_LINKS_ONLY=1 ;;
     --reinstall-shell) DO_REINSTALL_SHELL=1 ;;
     --doctor)          DO_DOCTOR_ONLY=1 ;;
+    --install-mouse-fix) DO_MOUSE_FIX_ONLY=1 ;;
     -h|--help)         sed -n '2,20p' "$0" | sed 's/^# \?//'; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
@@ -149,6 +154,48 @@ post_install() {
 }
 
 #-------------------------------------------------------------------------
+# The SUPER+ALT+M mouse reset needs root for its sysfs writes. Install a
+# ROOT-OWNED copy and grant that copy NOPASSWD.
+#
+# The copy is deliberately not the one in ~/dotfiles: granting NOPASSWD to a
+# script you can edit -- or that lives in a directory you can rename -- is
+# equivalent to passwordless root for anything.
+install_mouse_fix() {
+  info "Mouse reset helper"
+
+  local src="$DOTFILES_DIR/config/hypr/reset-mouse.sh"
+  local dst="/usr/local/bin/reset-mouse"
+  local sudoers="/etc/sudoers.d/reset-mouse"
+
+  [[ -f "$src" ]] || die "missing $src"
+
+  step "Installing root-owned copy at $dst"
+  sudo install -o root -g root -m 0755 "$src" "$dst"
+
+  step "Granting NOPASSWD for $dst"
+  printf '%s ALL=(root) NOPASSWD: %s\n' "$USER" "$dst" \
+    | sudo install -o root -g root -m 0440 /dev/stdin "$sudoers"
+
+  # A malformed sudoers file can lock you out of sudo entirely, so validate
+  # and roll back rather than leaving it in place.
+  if sudo visudo -cqf "$sudoers"; then
+    step "sudoers syntax OK"
+  else
+    sudo rm -f "$sudoers"
+    die "sudoers validation failed; removed $sudoers"
+  fi
+
+  if sudo -n "$dst" --do-rebind nonexistent 2>/dev/null; then
+    warn "unexpected: helper accepted a bogus device"
+  else
+    step "Passwordless invocation works (helper correctly rejected a bogus device)"
+  fi
+
+  info "Done. SUPER+ALT+M now works without a password prompt."
+  warn "Re-run this after editing reset-mouse.sh -- the installed copy is a snapshot."
+}
+
+#-------------------------------------------------------------------------
 doctor() {
   info "Health checks"
   local bad=0
@@ -189,6 +236,18 @@ doctor() {
     fi
   fi
 
+  # Mouse reset helper.
+  if [[ -x /usr/local/bin/reset-mouse ]]; then
+    if [[ "$(stat -c %U /usr/local/bin/reset-mouse)" == "root" ]]; then
+      step "mouse reset helper installed (root-owned)"
+    else
+      warn "/usr/local/bin/reset-mouse is NOT root-owned -- that is a root hole."
+      bad=1
+    fi
+  else
+    step "mouse reset helper not installed (./install.sh --install-mouse-fix)"
+  fi
+
   # Hyprland config must parse.
   if command -v hyprctl >/dev/null && hyprctl version &>/dev/null; then
     local errs
@@ -217,6 +276,11 @@ main() {
     return
   fi
 
+  if [[ $DO_MOUSE_FIX_ONLY -eq 1 ]]; then
+    install_mouse_fix
+    return
+  fi
+
   if [[ $DO_LINKS_ONLY -eq 1 ]]; then
     export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
     link_configs
@@ -230,6 +294,7 @@ main() {
   install_claude
   link_configs
   post_install
+  install_mouse_fix
   doctor
 
   info "Done. Log out and back into Hyprland to pick everything up."
