@@ -121,8 +121,18 @@ hl.bind("SUPER + SHIFT + M", hl.dsp.exit())
 -- pointed at ~/programming/chess/gui, which no longer exists.
 hl.bind("SUPER + G", hl.dsp.exec_cmd("qs -p " .. home .. "/documents/programming/chess/gui"))
 
--- Claude Code, resuming the dotfiles/config conversation.
-hl.bind("SUPER + ALT + C", hl.dsp.exec_cmd(dots .. "/config-chat.sh"))
+-- Claude Code, per project. See config/hypr/claude-project.sh.
+local claude_project = dots .. "/claude-project.sh"
+
+-- This dotfiles/config conversation.
+hl.bind("SUPER + ALT + C", hl.dsp.exec_cmd(
+    claude_project .. " " .. home .. "/dotfiles/config/hypr" ..
+    " --resume 67aafa58-63f3-4ebf-a296-a5e6cf26ae8f"))
+
+-- The chess project (engine + gui), with permission prompts off.
+hl.bind("SUPER + SHIFT + G", hl.dsp.exec_cmd(
+    claude_project .. " " .. home .. "/documents/programming/chess" ..
+    " --dangerously-skip-permissions"))
 
 -- Scripts. These live in the dotfiles tree, not in the Caelestia-owned
 -- ~/.config/hypr where the old config expected them.

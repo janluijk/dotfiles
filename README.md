@@ -86,8 +86,9 @@ Everything else is stock Caelestia. Defined in `config/caelestia/hypr-user.lua`.
 | `SUPER` + 1-0 | go to workspace |
 | `CTRL+SUPER` + 1-0 | move window to workspace |
 | `SUPER+ALT` / `CTRL+SUPER+ALT` + 1-0 | same, for workspace *groups* |
-| `SUPER+G` | chess GUI |
-| `SUPER+ALT+C` | Claude Code, on the dotfiles conversation |
+| `SUPER+G` | chess GUI (the app itself) |
+| `SUPER+ALT+C` | Claude Code on the dotfiles conversation |
+| `SUPER+SHIFT+G` | Claude Code on the chess project, permission prompts off |
 | `SUPER+ALT+G` | toggle gaming mode |
 | `SUPER+ALT+N` | toggle mouse side-button rebinds |
 | `SUPER+ALT+M` | reset the mouse after a USB dropout |
