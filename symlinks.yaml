@@ -1,16 +1,41 @@
+# dotbot link manifest. Run via ./install.sh (which sequences this AFTER the
+# Caelestia installer -- see the note in install.sh).
+#
+# WHAT MUST *NOT* BE LISTED HERE
+# ------------------------------
+# ~/.config/hypr, ~/.config/fish and ~/.config/starship.toml are deployed as
+# REAL FILES by `caelestia install`. Listing any of them would make dotbot
+# replace the live Caelestia config with our copies (and, with relink, delete
+# the untracked lua tree outright). Personal overrides for those go through
+# Caelestia's own hooks instead, which live in config/caelestia:
+#
+#   hypr-user.lua      arbitrary hyprland lua, loaded last (binds, rules)
+#   hypr-vars.lua      overrides for Caelestia's variables.lua
+#   cli.json           caelestia CLI config
+#   user-config.fish   sourced at the end of Caelestia's config.fish
+
 - defaults:
     link:
-        create: true
-        relink: true
+        create: true    # create missing parent directories
+        relink: true    # replace existing symlinks
 
-- clean: ['~']
+- clean: ['~', '~/.config']
 
 - link:
-    ${XDG_CONFIG_HOME}/hypr: config/hypr
+    # Fully ours -- Caelestia never touches these paths.
     ${XDG_CONFIG_HOME}/kitty: config/kitty
-    ${XDG_CONFIG_HOME}/fish: config/fish
-    ${XDG_CONFIG_HOME}/starship.toml: config/starship.toml
-    ${XDG_CONFIG_HOME}/caelestia: config/caelestia
     ${XDG_CONFIG_HOME}/nvim: config/nvim
-#    ${XDG_BIN_HOME}: bin
+    ${XDG_CONFIG_HOME}/user-dirs.dirs: config/user-dirs.dirs
 
+    # Caelestia's own config dir. `force` is required because the shell and
+    # CLI create this as a real directory at runtime (cli.json, shell.json,
+    # hypr-user.lua via maybe_create); everything in it is tracked here, so
+    # replacing a generated copy with the repo is the intended behaviour.
+    ${XDG_CONFIG_HOME}/caelestia:
+        path: config/caelestia
+        force: true
+
+    # Linked per-file, because the parent dir belongs to Caelestia. These are
+    # standalone daemons that read from ~/.config/hypr.
+    ${XDG_CONFIG_HOME}/hypr/hypridle.conf: config/hypr/hypridle.conf
+    ${XDG_CONFIG_HOME}/hypr/hyprlock.conf: config/hypr/hyprlock.conf

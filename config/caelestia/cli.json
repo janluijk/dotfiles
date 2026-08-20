@@ -1,0 +1,17 @@
+{
+  "//": "Caelestia CLI config. The app->workspace keybinds live in hypr-user.lua and no longer use these toggles, but `caelestia toggle music` is still reachable from the shell UI, so the Spotify launch command override stays: the default is ['spicetify','watch','-s'], which is a theming daemon rather than a launcher and breaks on every Spotify update.",
+  "toggles": {
+    "music": {
+      "spotify": {
+        "enable": true,
+        "match": [
+          { "class": "Spotify" },
+          { "initial_title": "Spotify" },
+          { "initial_title": "Spotify Free" }
+        ],
+        "command": ["spotify"],
+        "move": true
+      }
+    }
+  }
+}
