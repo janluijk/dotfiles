@@ -78,17 +78,28 @@ map("n", "<leader>aa", "<cmd>ClaudeCodeDiffAccept<cr>", { desc = "Accept Claude 
 map("n", "<leader>ad", "<cmd>ClaudeCodeDiffDeny<cr>", { desc = "Deny Claude diff" })
 
 map({"n", "v"}, "<leader>c", "<cmd>qa!<CR>", { desc = "Close all" })
-map({"n", "v"}, "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "Explorer" })
+map({"n", "v"}, "<leader>e", "<cmd>NvimTreeFocus<CR>", { desc = "Explorer" })
 vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(args)
     vim.keymap.set("n", "gd", vim.lsp.buf.definition, { buffer = args.buf, desc = "Go to definition" })
     vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, { buffer = args.buf, desc = "Rename in project" })
     vim.keymap.set({ "n", "v" }, "<leader>la", vim.lsp.buf.code_action, { buffer = args.buf, desc = "Code action" })
-    vim.keymap.set("n", "<leader>lr", "<cmd>LspRestart<CR>", { buffer = args.buf, desc = "Restart LSP" })
+    vim.keymap.set("n", "<leader>lr", "<cmd>RustAnalyzer restart<CR>", { buffer = args.buf, desc = "Restart LSP" })
     vim.keymap.set("n", "<leader>ld", function()
       vim.cmd.RustLsp { "flyCheck", "clear" }
       vim.cmd.RustLsp { "flyCheck", "run" }
     end, { buffer = args.buf, desc = "Refresh diagnostics" })
+    vim.keymap.set("n", "]d", vim.diagnostic.goto_next, { buffer = args.buf, desc = "Next diagnostic" })
+    vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, { buffer = args.buf, desc = "Previous diagnostic" })
+    vim.keymap.set("n", "]e", function()
+      vim.diagnostic.goto_next({ severity = vim.diagnostic.severity.ERROR })
+    end, { buffer = args.buf, desc = "Next error" })
+    vim.keymap.set("n", "[e", function()
+      vim.diagnostic.goto_prev({ severity = vim.diagnostic.severity.ERROR })
+    end, { buffer = args.buf, desc = "Previous error" })
+    vim.keymap.set("n", "<leader>lq", vim.diagnostic.setqflist, { buffer = args.buf, desc = "Diagnostics to quickfix" })
+    vim.keymap.set("n", "]g", function() require("gitsigns").next_hunk() end, { buffer = args.buf, desc = "Next git change" })
+    vim.keymap.set("n", "[g", function() require("gitsigns").prev_hunk() end, { buffer = args.buf, desc = "Previous git change" })
   end,
 })
 
