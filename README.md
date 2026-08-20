@@ -81,8 +81,8 @@ Everything else is stock Caelestia. Defined in `config/caelestia/hypr-user.lua`.
 
 | Key | Action |
 | --- | --- |
-| `SUPER` + `T`/`W`/`D`/`E`/`M` | kitty / firefox / discord / thunar / spotify — go to its workspace, launching if needed |
-| `SUPER+ALT` + `T`/`W`/`E` | launch on the *current* workspace instead |
+| `SUPER` + `T`/`B`/`D`/`E`/`M` | kitty / firefox / discord / thunar / spotify — go to its workspace, launching if needed |
+| `SUPER+ALT` + `T`/`B`/`E` | launch on the *current* workspace instead |
 | `SUPER` + 1-0 | go to workspace |
 | `CTRL+SUPER` + 1-0 | move window to workspace |
 | `SUPER+ALT` / `CTRL+SUPER+ALT` + 1-0 | same, for workspace *groups* |

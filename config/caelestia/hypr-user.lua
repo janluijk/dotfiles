@@ -79,7 +79,7 @@ end)
 
 local APPS = {
     { key = "SUPER + T", ws = 2, class = "kitty",   cmd = "kitty"   },
-    { key = "SUPER + W", ws = 3, class = "firefox", cmd = "firefox" },
+    { key = "SUPER + B", ws = 3, class = "firefox", cmd = "firefox" },
     { key = "SUPER + D", ws = 4, class = "discord", cmd = "discord" },
     { key = "SUPER + E", ws = 5, class = "thunar",  cmd = "thunar"  },
     { key = "SUPER + M", ws = 9, class = "spotify", cmd = "spotify" },

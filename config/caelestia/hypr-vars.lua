@@ -15,11 +15,11 @@ return {
     --------------------
 
     -- The plain "launch here" binds are moved onto SUPER+ALT so that
-    -- SUPER+T/W/E are free for the workspace toggles defined in
+    -- SUPER+T/B/E are free for the workspace toggles defined in
     -- hypr-user.lua. hl.bind() *stacks* rather than replaces, so the
     -- originals have to be relocated here rather than re-bound there.
     kbTerminal          = "SUPER + ALT + T",
-    kbBrowser           = "SUPER + ALT + W",
+    kbBrowser           = "SUPER + ALT + B",
     kbFileExplorer      = "SUPER + ALT + E",
 
     -- Move window to workspace goes back to CTRL+SUPER+<number>.
