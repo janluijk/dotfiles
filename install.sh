@@ -1,36 +1,238 @@
 #!/usr/bin/env bash
+#
+# Bootstrap this machine from the dotfiles repo.
+#
+# Safe to re-run: every phase is idempotent and skips work already done.
+#
+#   ./install.sh                 full bootstrap
+#   ./install.sh --links-only    just refresh the symlinks (fast, no network)
+#   ./install.sh --reinstall-shell
+#                                re-run the Caelestia installer even if it
+#                                has already been applied
+#   ./install.sh --doctor        only run the health checks
+#
+# ORDER MATTERS. `caelestia install` deliberately *dereferences symlinks into
+# real files* when it deploys its configs, so it has to run BEFORE dotbot.
+# Running it afterwards would silently replace our symlinks with copies and
+# the repo would stop being the source of truth -- which is exactly what
+# happened to config/hypr, config/fish and starship.toml once already.
 
-# Set global variables
-DOTFILES_DIR="$HOME/dotfiles"
+set -euo pipefail
+
+DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTBOT_DIR="lib/dotbot"
 DOTBOT_BIN="bin/dotbot"
 SYMLINK_FILE="symlinks.yaml"
 
-function setup_dot_files () {
-  echo -e "Setting up environment variables"
-  export XDG_CONFIG_HOME="${HOME}/.config"
-  export XDG_DATA_HOME="${HOME}/.local/share"
-  export XDG_BIN_HOME="${HOME}/.local/bin"
+# The Caelestia components enabled on this setup. Pinned so a new machine
+# matches instead of taking whatever the upstream defaults happen to be.
+#
+# `nvim` is deliberately NOT in this list: we ship our own nvim config via
+# dotbot, and enabling Caelestia's would fight that symlink.
+CAELESTIA_COMPONENTS="hypr,fish,foot,fastfetch,btop,micro,thunar,starship,firefox,gtk,qt,auth,network,bluetooth,pipewire,clipboard,fonts,tools,spotify,vscodium,vscode,zed,discord,todoist,uwsm,zen"
 
-  echo -e "Creating config directories if missing"
-  mkdir -p "${XDG_CONFIG_HOME}"
-  mkdir -p "${XDG_DATA_HOME}"
-  mkdir -p "${XDG_BIN_HOME}"
+CAELESTIA_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/dots-state.json"
 
-  echo -e "Setting up Symlinks"
-  cd "${DOTFILES_DIR}"
-  git -C "${DOTBOT_DIR}" submodule sync --quiet --recursive
-  git submodule update --init --recursive "${DOTBOT_DIR}"
-  chmod +x lib/dotbot/bin/dotbot
-  "${DOTFILES_DIR}/${DOTBOT_DIR}/${DOTBOT_BIN}" -d "${DOTFILES_DIR}" -c "${SYMLINK_FILE}" "${@}"
+DO_LINKS_ONLY=0
+DO_REINSTALL_SHELL=0
+DO_DOCTOR_ONLY=0
+for arg in "$@"; do
+  case "$arg" in
+    --links-only)      DO_LINKS_ONLY=1 ;;
+    --reinstall-shell) DO_REINSTALL_SHELL=1 ;;
+    --doctor)          DO_DOCTOR_ONLY=1 ;;
+    -h|--help)         sed -n '2,20p' "$0" | sed 's/^# \?//'; exit 0 ;;
+    *) echo "unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
+
+info() { printf '\n\033[1;34m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
+step() { printf '    \033[32m->\033[0m %s\n' "$*"; }
+warn() { printf '    \033[33m!!\033[0m %s\n' "$*" >&2; }
+die()  { printf '\n\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
+
+#-------------------------------------------------------------------------
+preflight() {
+  info "Preflight"
+
+  [[ $EUID -ne 0 ]] || die "Do not run this as root. It uses sudo where needed."
+  command -v pacman >/dev/null || die "This script targets Arch Linux (no pacman found)."
+
+  export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+  export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+  export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+  export XDG_BIN_HOME="${XDG_BIN_HOME:-$HOME/.local/bin}"
+  mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_BIN_HOME"
+  step "XDG dirs ready"
+
+  if ! pacman -Qq base-devel &>/dev/null && ! pacman -Qgq base-devel &>/dev/null; then
+    step "Installing base-devel + git (needed to build AUR packages)"
+    sudo pacman -S --needed --noconfirm base-devel git
+  fi
+
+  if ! command -v yay >/dev/null; then
+    step "Installing yay (AUR helper)"
+    tmp="$(mktemp -d)"
+    git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+    (cd "$tmp/yay-bin" && makepkg -si --noconfirm)
+    rm -rf "$tmp"
+  fi
+  step "yay present: $(yay --version | head -1)"
 }
 
-function install_packages () {
-  echo -e "\n Installing packages"
-  # arch_pkg_install_script="${DOTFILES_DIR}/install-packages.sh"
-  # chmod +x ${arch_pkg_install_script}
-  # sudo ${arch_pkg_install_script}
+#-------------------------------------------------------------------------
+install_caelestia() {
+  info "Caelestia (base desktop + its own configs)"
+
+  if [[ -f "$CAELESTIA_STATE" && $DO_REINSTALL_SHELL -eq 0 ]]; then
+    step "Already applied, skipping (--reinstall-shell to force)"
+    return
+  fi
+
+  # caelestia install *is* the installer, but it ships in caelestia-cli,
+  # so that package has to exist before we can call it.
+  step "Installing caelestia-cli + caelestia-shell"
+  yay -S --needed --noconfirm caelestia-cli caelestia-shell
+
+  step "Running the Caelestia installer (deploys hypr/fish/starship/... configs)"
+  caelestia install --aur-helper yay --noconfirm \
+    --enable-components "$CAELESTIA_COMPONENTS"
 }
 
-setup_dot_files
-#install_packages
+#-------------------------------------------------------------------------
+install_packages() {
+  info "Our extra packages"
+  local script="$DOTFILES_DIR/install-packages.sh"
+  [[ -x "$script" ]] || chmod +x "$script"
+  "$script"
+}
+
+#-------------------------------------------------------------------------
+install_claude() {
+  info "Claude Code"
+  if command -v claude >/dev/null; then
+    step "Already installed: $(claude --version 2>/dev/null || echo present)"
+    return
+  fi
+  # Not packaged; this is the official installer. Needed by
+  # config/hypr/config-chat.sh (SUPER+ALT+C).
+  step "Installing via the official installer"
+  curl -fsSL https://claude.ai/install.sh | bash || warn "Claude Code install failed; install it manually."
+}
+
+#-------------------------------------------------------------------------
+link_configs() {
+  info "Symlinks (dotbot)"
+  cd "$DOTFILES_DIR"
+  git -C "$DOTBOT_DIR" submodule sync --quiet --recursive 2>/dev/null || true
+  git submodule update --init --recursive "$DOTBOT_DIR"
+  chmod +x "$DOTBOT_DIR/$DOTBOT_BIN"
+  "$DOTFILES_DIR/$DOTBOT_DIR/$DOTBOT_BIN" -d "$DOTFILES_DIR" -c "$SYMLINK_FILE"
+}
+
+#-------------------------------------------------------------------------
+post_install() {
+  info "Post-install"
+
+  if command -v xdg-user-dirs-update >/dev/null; then
+    xdg-user-dirs-update && step "Refreshed XDG user dirs"
+  fi
+
+  # hypridle is opt-in: Caelestia has its own idle/lock handling, and we only
+  # ship the config. Enable it yourself with:
+  #   systemctl --user enable --now hypridle
+  if systemctl --user is-enabled hypridle &>/dev/null; then
+    step "hypridle service is enabled"
+  else
+    step "hypridle not enabled (config is in place; enable it if you want it)"
+  fi
+}
+
+#-------------------------------------------------------------------------
+doctor() {
+  info "Health checks"
+  local bad=0
+
+  # ~/.config/hypr must be a REAL directory owned by Caelestia. If it is ever
+  # a symlink into this repo, something re-added it to symlinks.yaml and the
+  # live lua config is about to be destroyed.
+  if [[ -L "$XDG_CONFIG_HOME/hypr" ]]; then
+    warn "~/.config/hypr is a SYMLINK. It must be a real dir (Caelestia owns it)."
+    warn "Remove the hypr entry from symlinks.yaml."
+    bad=1
+  elif [[ -f "$XDG_CONFIG_HOME/hypr/hyprland.lua" ]]; then
+    step "~/.config/hypr: real dir with hyprland.lua (correct)"
+  else
+    warn "~/.config/hypr/hyprland.lua missing -- Caelestia not deployed?"
+    bad=1
+  fi
+
+  # Our override hooks must be symlinks back into the repo.
+  for f in caelestia/hypr-user.lua caelestia/hypr-vars.lua caelestia/cli.json \
+           caelestia/user-config.fish kitty/kitty.conf nvim/init.lua; do
+    if [[ -e "$XDG_CONFIG_HOME/$f" ]]; then
+      step "present: ~/.config/$f"
+    else
+      warn "missing: ~/.config/$f"
+      bad=1
+    fi
+  done
+
+  # quickshell links Qt *private* APIs, so any qt6-base update breaks the
+  # binary and takes down both the Caelestia shell and the chess GUI.
+  if command -v qs >/dev/null; then
+    if qs --version &>/dev/null; then
+      step "quickshell OK: $(qs --version 2>&1 | head -1)"
+    else
+      warn "quickshell is broken (usually a qt6-base update). Fix:  yay -S quickshell-git"
+      bad=1
+    fi
+  fi
+
+  # Hyprland config must parse.
+  if command -v hyprctl >/dev/null && hyprctl version &>/dev/null; then
+    local errs
+    errs="$(hyprctl configerrors 2>/dev/null | tr -d '[:space:]')"
+    if [[ -z "$errs" ]]; then
+      step "hyprctl configerrors: clean"
+    else
+      warn "Hyprland config errors present -- run: hyprctl configerrors"
+      bad=1
+    fi
+  fi
+
+  if [[ $bad -eq 0 ]]; then
+    info "All checks passed."
+  else
+    warn "Some checks failed (see above)."
+  fi
+}
+
+#-------------------------------------------------------------------------
+main() {
+  if [[ $DO_DOCTOR_ONLY -eq 1 ]]; then
+    preflight >/dev/null 2>&1 || true
+    export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+    doctor
+    return
+  fi
+
+  if [[ $DO_LINKS_ONLY -eq 1 ]]; then
+    export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+    link_configs
+    doctor
+    return
+  fi
+
+  preflight
+  install_caelestia   # must precede link_configs -- see header
+  install_packages
+  install_claude
+  link_configs
+  post_install
+  doctor
+
+  info "Done. Log out and back into Hyprland to pick everything up."
+}
+
+main

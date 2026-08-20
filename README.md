@@ -1,35 +1,138 @@
-# My dotfiles
+# dotfiles
 
-## Setup
+Arch Linux + Hyprland, built on top of [Caelestia](https://github.com/caelestia-dots).
 
-Create a install.sh script
-Script:
-  - Install required dependencies
-  - Install dotfiles
-  - Configure symlinks
+## Bootstrap a new machine
 
-## Directory Structure
-```
-.
-├── config
-│   ├── bash
-│   ├── desktop-apps
-│   ├── fish
-│   ├── nvim
-│   └── tmux
-├── install.sh
-├── lib
-│   └── dotbot
-├── README.md
-├── scripts
-│   └── installs
-│       ├── hyprland
-│       └── i3
-├── symlinks.yml
-└── utils
+```sh
+git clone https://github.com/<you>/dotfiles ~/dotfiles
+cd ~/dotfiles
+./install.sh
 ```
 
-## Install script
+Then log out and back into Hyprland.
 
-- Setup
-  - 
+```sh
+./install.sh --links-only        # just refresh symlinks (fast, offline)
+./install.sh --doctor            # health checks only
+./install.sh --reinstall-shell   # re-run the Caelestia installer
+```
+
+## How this repo is layered — read this before editing
+
+The desktop is **Caelestia**, installed from the AUR. `caelestia install`
+deploys its own configs as **real files** into `~/.config` (hypr, fish, foot,
+starship, btop, thunar, fastfetch, gtk/qt theming, …). It is the base layer and
+this repo does not attempt to replace it.
+
+Our config sits **on top**, through the extension points Caelestia provides:
+
+| File (in `config/caelestia/`) | What it does |
+| --- | --- |
+| `hypr-user.lua` | Arbitrary Hyprland Lua, loaded **last**. All personal binds, window rules and config overrides. |
+| `hypr-vars.lua` | Overrides Caelestia's `variables.lua` (apps, keybind strings). |
+| `cli.json` | Caelestia CLI config (e.g. the Spotify launch-command fix). |
+| `user-config.fish` | Sourced at the end of Caelestia's `config.fish`. Aliases, key bindings. |
+| `shell.json` | Caelestia shell/bar settings. |
+
+### The one rule
+
+**Never add `hypr`, `fish` or `starship.toml` to `symlinks.yaml`.**
+
+`caelestia install` *dereferences symlinks into real files* when it deploys.
+Combined with dotbot's `relink: true`, listing those paths means one of two
+things happens: dotbot deletes the live (untracked) Caelestia config, or
+Caelestia replaces our symlink with a copy and the repo silently stops being
+the source of truth. Both have already happened once.
+
+`install.sh --doctor` checks for exactly this and will tell you if
+`~/.config/hypr` ever becomes a symlink again.
+
+For the same reason, `install.sh` runs **Caelestia first, dotbot second**.
+
+## What's linked
+
+Real symlinks into this repo (see `symlinks.yaml`):
+
+```
+~/.config/kitty            -> config/kitty
+~/.config/nvim             -> config/nvim
+~/.config/caelestia        -> config/caelestia
+~/.config/user-dirs.dirs   -> config/user-dirs.dirs
+~/.config/hypr/hypridle.conf  -> config/hypr/hypridle.conf   # per-file:
+~/.config/hypr/hyprlock.conf  -> config/hypr/hyprlock.conf   # parent is Caelestia's
+```
+
+## Packages
+
+Two layers, deliberately kept separate:
+
+- **Caelestia's ~60 packages** — installed by `caelestia install`, tracked in
+  `~/.local/state/caelestia/dots-state.json`. The enabled component list is
+  pinned in `install.sh` (`CAELESTIA_COMPONENTS`). Note `nvim` is intentionally
+  **off** there, because we ship our own nvim config.
+- **Ours** — `install-packages.sh`, only things Caelestia doesn't provide
+  (kitty, neovim, hypridle/hyprlock, blueman, discord, obsidian, steam, …).
+  Each entry has a comment saying which part of the config needs it.
+
+## Keybinds (the personal ones)
+
+Everything else is stock Caelestia. Defined in `config/caelestia/hypr-user.lua`.
+
+| Key | Action |
+| --- | --- |
+| `SUPER` + `T`/`W`/`D`/`E`/`M` | kitty / firefox / discord / thunar / spotify — go to its workspace, launching if needed |
+| `SUPER+ALT` + `T`/`W`/`E` | launch on the *current* workspace instead |
+| `SUPER` + 1-0 | go to workspace |
+| `CTRL+SUPER` + 1-0 | move window to workspace |
+| `SUPER+ALT` / `CTRL+SUPER+ALT` + 1-0 | same, for workspace *groups* |
+| `SUPER+G` | chess GUI |
+| `SUPER+ALT+C` | Claude Code, on the dotfiles conversation |
+| `SUPER+ALT+G` | toggle gaming mode |
+| `SUPER+ALT+N` | toggle mouse side-button rebinds |
+| `SUPER+ALT+M` | reset the mouse after a USB dropout |
+| `SUPER+SHIFT+N` | save gpu-screen-recorder replay buffer |
+| `SUPER+SHIFT+M` | exit Hyprland |
+
+App→workspace map: 1 obsidian · 2 kitty · 3 firefox · 4 discord · 5 thunar ·
+9 spotify · 10 Counter-Strike 2 (forced fullscreen, never resized).
+
+### Two gotchas when adding binds
+
+- `hl.bind()` **stacks**, it does not replace. Binding a key Caelestia already
+  uses runs *both* actions. Use `hl.unbind("<keys>")` first, or relocate the
+  original via `hypr-vars.lua` when it's variable-driven.
+- Later `hl.window_rule()` calls win per-property, which is why our rules in
+  `hypr-user.lua` override Caelestia's `special:` workspace assignments.
+
+## Known issues
+
+**quickshell breaks on every Qt update.** `quickshell-git` links Qt *private*
+APIs, so a `qt6-base` point release breaks the `qs` binary:
+
+```
+qs: symbol lookup error: undefined symbol: _ZN23QUntypedProperty... Qt_6_PRIVATE_API
+```
+
+This takes down the Caelestia shell *and* the chess GUI at once, and looks like
+a config problem. Fix: `yay -S quickshell-git`. `install.sh --doctor` detects it.
+
+**Mouse dropouts.** The Glorious Model O (SINOWEALTH `258a:0036`) intermittently
+falls off the USB bus, occasionally coming back with no driver bound.
+`SUPER+ALT+M` rebinds it (`config/hypr/reset-mouse.sh`, needs the sudoers entry
+documented in that script). Recurring `error=-71` in `journalctl -k` is a
+physical-layer fault — cable or controller — which software can't fix.
+
+## Layout
+
+```
+config/
+  caelestia/    our override hooks (the important directory)
+  hypr/         standalone daemon configs + scripts
+  kitty/  nvim/ fully ours
+install.sh            orchestrator: caelestia -> packages -> links -> doctor
+install-packages.sh   our extra packages only
+symlinks.yaml         dotbot link manifest
+lib/dotbot            submodule
+backup/               pre-Caelestia config, kept for reference (gitignored)
+```
