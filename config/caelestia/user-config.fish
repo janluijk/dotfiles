@@ -24,7 +24,11 @@ alias vim=nvim
 # Navigation
 alias dotfiles='cd ~/dotfiles'
 alias config='cd ~/dotfiles/config'
-alias hypr='cd ~/.config/hypr'
+# Where personal hypr config actually lives (hypr-user.lua, hypr-vars.lua).
+alias hypr='cd ~/dotfiles/config/caelestia'
+# Caelestia's own hypr tree: upstream, untracked, reference only -- editing
+# anything in here is overwritten by the next `caelestia update`.
+alias hyprbase='cd ~/.config/hypr'
 alias oo='cd ~/personal/vault/personal'
 
 # Edit this file (where the aliases actually live now)
