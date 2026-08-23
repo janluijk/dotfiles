@@ -143,6 +143,31 @@ post_install() {
     xdg-user-dirs-update && step "Refreshed XDG user dirs"
   fi
 
+  # starship's default command_timeout is 500ms, which transient disk
+  # contention (a big pacman run, a cold cache) makes git exceed -- the prompt
+  # then prints "Executing command /usr/bin/git timed out" on a healthy repo.
+  #
+  # starship.toml is deployed by Caelestia and has no include mechanism, so
+  # this is an idempotent patch rather than a fork: forking a 300-line theme to
+  # change one key means silently missing every upstream theme fix. A
+  # `caelestia update` may revert it, hence re-applied here on every run.
+  local starship_conf="$XDG_CONFIG_HOME/starship.toml"
+  if [[ -f "$starship_conf" ]]; then
+    if grep -qE '^[[:space:]]*command_timeout' "$starship_conf"; then
+      step "starship command_timeout already set"
+    else
+      awk 'NR==1{
+             print
+             print ""
+             print "# Patched by dotfiles install.sh -- see post_install()."
+             print "command_timeout = 1000"
+             next
+           }1' "$starship_conf" > "$starship_conf.tmp" \
+        && mv "$starship_conf.tmp" "$starship_conf"
+      step "starship command_timeout -> 1000ms"
+    fi
+  fi
+
   # Keep Go out of ~/go. This has to go through `go env -w` (which writes
   # ~/.config/go/env) rather than a shell export: an exported GOPATH only
   # exists in shells that source our config, so anything else -- a script,
