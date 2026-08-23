@@ -37,6 +37,9 @@ alias aliaschanger='nvim ~/dotfiles/config/caelestia/user-config.fish'
 alias vimrc='cd ~/dotfiles/config/nvim; nvim'
 alias nvimfzf='nvim (fzf)'
 
-# Go
+# Go. The authoritative setting is `go env -w GOPATH=...` in ~/.config/go/env
+# (applied by install.sh), because an export here only reaches interactive fish
+# -- scripts, bash and gopls would otherwise fall back to the default ~/go and
+# recreate it. This just mirrors it so $GOPATH is visible in the shell.
 set -gx GOPATH $HOME/.local/share/go
 fish_add_path $GOPATH/bin

@@ -19,6 +19,7 @@ packages=(
   kitty                 # our terminal (kbTerminal / SUPER+T); Caelestia ships foot
   neovim                # `vim` alias, config/nvim; Caelestia's nvim component is off
   fzf                   # the `nvimfzf` alias
+  go                    # GOPATH is configured in install.sh's post_install
 
   # --- Hyprland session extras -----------------------------------------
   hypridle              # config/hypr/hypridle.conf (service is opt-in)

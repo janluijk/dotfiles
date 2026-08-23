@@ -143,6 +143,16 @@ post_install() {
     xdg-user-dirs-update && step "Refreshed XDG user dirs"
   fi
 
+  # Keep Go out of ~/go. This has to go through `go env -w` (which writes
+  # ~/.config/go/env) rather than a shell export: an exported GOPATH only
+  # exists in shells that source our config, so anything else -- a script,
+  # bash, gopls launched by nvim -- falls back to the default ~/go and
+  # recreates it.
+  if command -v go >/dev/null; then
+    go env -w GOPATH="$XDG_DATA_HOME/go" GOBIN="$XDG_DATA_HOME/go/bin"
+    step "GOPATH -> $XDG_DATA_HOME/go ($(go env GOPATH))"
+  fi
+
   # hypridle is opt-in: Caelestia has its own idle/lock handling, and we only
   # ship the config. Enable it yourself with:
   #   systemctl --user enable --now hypridle
