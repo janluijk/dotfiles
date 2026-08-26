@@ -6,20 +6,20 @@
 # ~/.config/hypr, ~/.config/fish and ~/.config/starship.toml are deployed as
 # REAL FILES by `caelestia install`. Listing any of them would make dotbot
 # replace the live Caelestia config with our copies (and, with relink, delete
-# the untracked lua tree outright). Personal overrides for those go through
-# Caelestia's own hooks instead, which live in config/caelestia:
+# the untracked lua tree outright).
 #
-#   hypr-user.lua      arbitrary hyprland lua, loaded last (binds, rules)
-#   hypr-vars.lua      overrides for Caelestia's variables.lua
-#   cli.json           caelestia CLI config
-#   user-config.fish   sourced at the end of Caelestia's config.fish
+# Personal Hyprland config therefore goes through the hooks Caelestia loads
+# from ~/.config/caelestia. Those hooks are kept in config/hypr/ in this repo
+# -- not config/caelestia/ -- so that everything Hyprland-related is in the
+# folder you would actually look in, and linked in individually below.
 
 - defaults:
     link:
         create: true    # create missing parent directories
         relink: true    # replace existing symlinks
+        force: true     # also replace real files/dirs left behind by Caelestia
 
-- clean: ['~', '~/.config']
+- clean: ['~', '~/.config', '~/.config/caelestia']
 
 - link:
     # Fully ours -- Caelestia never touches these paths.
@@ -27,15 +27,19 @@
     ${XDG_CONFIG_HOME}/nvim: config/nvim
     ${XDG_CONFIG_HOME}/user-dirs.dirs: config/user-dirs.dirs
 
-    # Caelestia's own config dir. `force` is required because the shell and
-    # CLI create this as a real directory at runtime (cli.json, shell.json,
-    # hypr-user.lua via maybe_create); everything in it is tracked here, so
-    # replacing a generated copy with the repo is the intended behaviour.
-    ${XDG_CONFIG_HOME}/caelestia:
-        path: config/caelestia
-        force: true
+    # Hyprland: our config lives in config/hypr and is linked into the
+    # Caelestia hook paths. hyprland.lua recreates these two as empty stubs
+    # if they ever go missing, which is why `force` matters above.
+    ${XDG_CONFIG_HOME}/caelestia/hypr-user.lua: config/hypr/hypr-user.lua
+    ${XDG_CONFIG_HOME}/caelestia/hypr-vars.lua: config/hypr/hypr-vars.lua
 
-    # Linked per-file, because the parent dir belongs to Caelestia. These are
-    # standalone daemons that read from ~/.config/hypr.
+    # Standalone daemons that read from ~/.config/hypr, whose parent dir
+    # belongs to Caelestia -- hence per-file.
     ${XDG_CONFIG_HOME}/hypr/hypridle.conf: config/hypr/hypridle.conf
     ${XDG_CONFIG_HOME}/hypr/hyprlock.conf: config/hypr/hyprlock.conf
+
+    # Caelestia's own (non-Hyprland) config.
+    ${XDG_CONFIG_HOME}/caelestia/cli.json: config/caelestia/cli.json
+    ${XDG_CONFIG_HOME}/caelestia/shell.json: config/caelestia/shell.json
+    ${XDG_CONFIG_HOME}/caelestia/user-config.fish: config/caelestia/user-config.fish
+    ${XDG_CONFIG_HOME}/caelestia/monitors: config/caelestia/monitors
