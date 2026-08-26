@@ -27,13 +27,19 @@ this repo does not attempt to replace it.
 
 Our config sits **on top**, through the extension points Caelestia provides:
 
-| File (in `config/caelestia/`) | What it does |
+**Looking for the Hyprland keybinds? `config/hypr/hypr-user.lua`.**
+
+| File | What it does |
 | --- | --- |
-| `hypr-user.lua` | Arbitrary Hyprland Lua, loaded **last**. All personal binds, window rules and config overrides. |
-| `hypr-vars.lua` | Overrides Caelestia's `variables.lua` (apps, keybind strings). |
-| `cli.json` | Caelestia CLI config (e.g. the Spotify launch-command fix). |
-| `user-config.fish` | Sourced at the end of Caelestia's `config.fish`. Aliases, key bindings. |
-| `shell.json` | Caelestia shell/bar settings. |
+| `config/hypr/hypr-user.lua` | Arbitrary Hyprland Lua, loaded **last**. All personal binds, window rules and config overrides. **Start here.** |
+| `config/hypr/hypr-vars.lua` | Overrides Caelestia's `variables.lua` (apps, keybind strings). |
+| `config/caelestia/cli.json` | Caelestia CLI config (e.g. the Spotify launch-command fix). |
+| `config/caelestia/user-config.fish` | Sourced at the end of Caelestia's `config.fish`. Aliases, key bindings. |
+| `config/caelestia/shell.json` | Caelestia shell/bar settings. |
+
+Caelestia loads the first two from `~/.config/caelestia/`, but they are kept in
+`config/hypr/` and linked in individually, so that everything Hyprland-related
+lives in the folder you would actually look in.
 
 ### The one rule
 
@@ -57,7 +63,12 @@ Real symlinks into this repo (see `symlinks.yaml`):
 ```
 ~/.config/kitty            -> config/kitty
 ~/.config/nvim             -> config/nvim
-~/.config/caelestia        -> config/caelestia
+~/.config/caelestia/hypr-user.lua     -> config/hypr/hypr-user.lua
+~/.config/caelestia/hypr-vars.lua     -> config/hypr/hypr-vars.lua
+~/.config/caelestia/cli.json          -> config/caelestia/cli.json
+~/.config/caelestia/shell.json        -> config/caelestia/shell.json
+~/.config/caelestia/user-config.fish  -> config/caelestia/user-config.fish
+~/.config/caelestia/monitors          -> config/caelestia/monitors
 ~/.config/user-dirs.dirs   -> config/user-dirs.dirs
 ~/.config/hypr/hypridle.conf  -> config/hypr/hypridle.conf   # per-file:
 ~/.config/hypr/hyprlock.conf  -> config/hypr/hyprlock.conf   # parent is Caelestia's
@@ -77,7 +88,7 @@ Two layers, deliberately kept separate:
 
 ## Keybinds (the personal ones)
 
-Everything else is stock Caelestia. Defined in `config/caelestia/hypr-user.lua`.
+Everything else is stock Caelestia. Defined in `config/hypr/hypr-user.lua`.
 
 | Key | Action |
 | --- | --- |
@@ -144,8 +155,9 @@ xHCI root hub, and root-hub ports do not implement per-port power switching.
 
 ```
 config/
-  caelestia/    our override hooks (the important directory)
-  hypr/         standalone daemon configs + scripts
+  hypr/         hypr-user.lua + hypr-vars.lua (the important files),
+                plus scripts and hypridle/hyprlock configs
+  caelestia/    Caelestia's own non-Hyprland config
   kitty/  nvim/ fully ours
 install.sh            orchestrator: caelestia -> packages -> links -> doctor
 install-packages.sh   our extra packages only
