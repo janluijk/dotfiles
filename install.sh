@@ -143,29 +143,38 @@ post_install() {
     xdg-user-dirs-update && step "Refreshed XDG user dirs"
   fi
 
-  # starship's default command_timeout is 500ms, which transient disk
-  # contention (a big pacman run, a cold cache) makes git exceed -- the prompt
-  # then prints "Executing command /usr/bin/git timed out" on a healthy repo.
+  # starship's defaults are tight: command_timeout 500ms and scan_timeout 30ms.
+  # Transient disk contention (a big pacman run, a cold page cache) makes a
+  # perfectly healthy git call or directory scan exceed them, and the prompt
+  # prints a [WARN] on terminal startup. Neither is a real problem -- git runs
+  # in single-digit ms here and $HOME has ~60 entries -- so raise the ceilings.
+  # Raising them costs nothing normally, since starship only waits when
+  # something is actually slow.
   #
-  # starship.toml is deployed by Caelestia and has no include mechanism, so
-  # this is an idempotent patch rather than a fork: forking a 300-line theme to
-  # change one key means silently missing every upstream theme fix. A
-  # `caelestia update` may revert it, hence re-applied here on every run.
+  # starship.toml is deployed by Caelestia and starship has no include
+  # mechanism, so this is an idempotent patch rather than a fork: forking a
+  # 300-line theme to change two keys means silently missing every upstream
+  # theme fix. A `caelestia update` may revert it, hence re-applied each run.
   local starship_conf="$XDG_CONFIG_HOME/starship.toml"
   if [[ -f "$starship_conf" ]]; then
-    if grep -qE '^[[:space:]]*command_timeout' "$starship_conf"; then
-      step "starship command_timeout already set"
-    else
-      awk 'NR==1{
-             print
-             print ""
-             print "# Patched by dotfiles install.sh -- see post_install()."
-             print "command_timeout = 1000"
-             next
-           }1' "$starship_conf" > "$starship_conf.tmp" \
-        && mv "$starship_conf.tmp" "$starship_conf"
-      step "starship command_timeout -> 1000ms"
-    fi
+    local kv key val
+    for kv in "command_timeout=1000" "scan_timeout=100"; do
+      key="${kv%%=*}"; val="${kv#*=}"
+      if grep -qE "^[[:space:]]*$key" "$starship_conf"; then
+        step "starship $key already set"
+      else
+        # Inserted after line 1 so Caelestia's "# version:" marker stays first.
+        awk -v k="$key" -v v="$val" 'NR==1{
+               print
+               print ""
+               print "# Patched by dotfiles install.sh -- see post_install()."
+               print k " = " v
+               next
+             }1' "$starship_conf" > "$starship_conf.tmp" \
+          && mv "$starship_conf.tmp" "$starship_conf"
+        step "starship $key -> $val"
+      fi
+    done
   fi
 
   # Keep Go out of ~/go. This has to go through `go env -w` (which writes
