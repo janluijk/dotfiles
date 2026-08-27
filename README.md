@@ -101,7 +101,6 @@ Everything else is stock Caelestia. Defined in `config/hypr/hypr-user.lua`.
 | `SUPER+ALT+C` | Claude Code on the dotfiles conversation |
 | `SUPER+SHIFT+G` | Claude Code on the chess project, permission prompts off |
 | `SUPER+ALT+G` | toggle gaming mode |
-| `SUPER+ALT+N` | toggle mouse side-button rebinds |
 | `SUPER+ALT+M` | reset the mouse after a USB dropout |
 | `SUPER+SHIFT+N` | save gpu-screen-recorder replay buffer |
 | `SUPER+SHIFT+M` | exit Hyprland |
@@ -116,6 +115,13 @@ App→workspace map: 1 obsidian · 2 kitty · 3 firefox · 4 discord · 5 thunar
   original via `hypr-vars.lua` when it's variable-driven.
 - Later `hl.window_rule()` calls win per-property, which is why our rules in
   `hypr-user.lua` override Caelestia's `special:` workspace assignments.
+
+## keyd
+
+`config/keyd/default.conf` holds the capslock <-> escape swap. It remaps at the
+evdev layer, so it applies in the TTY and every app, and is unaffected by
+Hyprland reloads. It lives in `/etc`, so `install.sh` installs it with sudo
+rather than dotbot symlinking it. Apply edits with `sudo keyd reload`.
 
 ## Known issues
 

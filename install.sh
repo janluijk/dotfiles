@@ -143,6 +143,20 @@ post_install() {
     xdg-user-dirs-update && step "Refreshed XDG user dirs"
   fi
 
+  # keyd remaps at the evdev layer (capslock <-> esc). Its config lives in
+  # /etc, so it is not something dotbot can symlink -- install it here.
+  if command -v keyd >/dev/null; then
+    if ! sudo cmp -s "$DOTFILES_DIR/config/keyd/default.conf" /etc/keyd/default.conf; then
+      sudo install -o root -g root -m 0644 -D \
+        "$DOTFILES_DIR/config/keyd/default.conf" /etc/keyd/default.conf
+      sudo systemctl enable --now keyd
+      sudo keyd reload
+      step "keyd config installed and reloaded"
+    else
+      step "keyd config already current"
+    fi
+  fi
+
   # starship's defaults are tight: command_timeout 500ms and scan_timeout 30ms.
   # Transient disk contention (a big pacman run, a cold page cache) makes a
   # perfectly healthy git call or directory scan exceed them, and the prompt

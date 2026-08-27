@@ -137,7 +137,6 @@ hl.bind("SUPER + SHIFT + G", hl.dsp.exec_cmd(
 -- Scripts. These live in the dotfiles tree, not in the Caelestia-owned
 -- ~/.config/hypr where the old config expected them.
 hl.bind("SUPER + ALT + G", hl.dsp.exec_cmd(dots .. "/gaming-mode.sh"))
-hl.bind("SUPER + ALT + N", hl.dsp.exec_cmd(dots .. "/toggle-mouse-rebind.sh"))
 -- Recover the mouse after a USB dropout (see the script header; needs a
 -- sudoers NOPASSWD entry to run without a prompt).
 hl.bind("SUPER + ALT + M", hl.dsp.exec_cmd(dots .. "/reset-mouse.sh"))

@@ -25,6 +25,7 @@ packages=(
   hypridle              # config/hypr/hypridle.conf (service is opt-in)
   hyprlock              # config/hypr/hyprlock.conf
   blueman               # blueman-applet, autostarted from hypr-user.lua
+  keyd                  # capslock <-> esc remap; config in config/keyd/
 
   # --- Utilities our keybinds and scripts call --------------------------
   gpu-screen-recorder   # SUPER+SHIFT+N saves the replay buffer
