@@ -152,6 +152,36 @@ compositor so a resolution change never reaches Hyprland at all:
 gamescope -W 2560 -H 1440 -r 144 -f -- gamemoderun %command%
 ```
 
+### Random ping spikes / kicked from servers
+
+`NetworkManager` and `systemd-networkd` were both enabled and both taking a
+DHCP lease on `eno1`, three seconds apart at boot:
+
+```
+21:12:09  NetworkManager:    new lease, address=192.168.20.61
+21:12:12  systemd-networkd:  DHCPv4 address 192.168.20.62/24 acquired
+```
+
+That leaves the NIC with two addresses and two default routes at the same
+metric, whose leases expire at different times. The outbound source address
+can therefore change mid-session. A game server identifies a UDP session by
+its source address and port, so when that flips the server sees an unknown
+peer and drops you -- while TCP traffic (browser, Steam itself) just
+reconnects and hides the problem entirely. That is why it looked CS2-specific.
+
+Fix -- keep NetworkManager, which is what Caelestia installs and what the
+shell's network widget talks to:
+
+```sh
+sudo systemctl disable --now systemd-networkd.socket systemd-networkd.service
+sudo ip addr del 192.168.20.62/24 dev eno1   # drop the stale second address
+```
+
+`install.sh --doctor` checks for both this and for stray extra default routes.
+systemd-networkd's leftover configs in `/etc/systemd/network/` are inert once
+the service is off; `20-ethernet.network` matches `Name=en*` with `DHCP=yes`,
+which is what grabbed the second lease.
+
 ### Mouse locks up / limited look angle
 
 A separate bug from the crash above. Symptom: you can look around a small

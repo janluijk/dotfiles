@@ -317,6 +317,29 @@ doctor() {
     step "mouse reset helper not installed (./install.sh --install-mouse-fix)"
   fi
 
+  # Two network managers on one NIC means two DHCP leases, two addresses and
+  # two equal-metric default routes. The source address can then change
+  # mid-session, which silently breaks long-lived UDP connections (games)
+  # while TCP just reconnects and hides it.
+  local nm_active=0 nd_active=0
+  systemctl is-active NetworkManager   &>/dev/null && nm_active=1
+  systemctl is-active systemd-networkd &>/dev/null && nd_active=1
+  if [[ $nm_active -eq 1 && $nd_active -eq 1 ]]; then
+    warn "NetworkManager AND systemd-networkd are both active -- pick one."
+    warn "  sudo systemctl disable --now systemd-networkd.socket systemd-networkd.service"
+    bad=1
+  else
+    step "single network manager active"
+  fi
+
+  local ndef
+  ndef=$(ip route show default 2>/dev/null | wc -l)
+  if [[ "$ndef" -gt 1 ]]; then
+    warn "$ndef default routes present -- source address may flip mid-connection:"
+    ip route show default | sed 's/^/      /' >&2
+    bad=1
+  fi
+
   # Hyprland config must parse.
   if command -v hyprctl >/dev/null && hyprctl version &>/dev/null; then
     local errs
