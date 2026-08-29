@@ -123,6 +123,26 @@ evdev layer, so it applies in the TTY and every app, and is unaffected by
 Hyprland reloads. It lives in `/etc`, so `install.sh` installs it with sudo
 rather than dotbot symlinking it. Apply edits with `sudo keyd reload`.
 
+## Counter-Strike 2
+
+CS2 gets workspace 10 and `immediate` (tearing) in `config/hypr/hypr-user.lua`,
+and nothing else. In particular the rule does **not** force fullscreen or set
+`suppress_event`: CS2 is an XWayland client that drives its own mode changes,
+and making Hyprland refuse them meant every in-game resolution change ended
+with CS2 segfaulting and Xwayland aborting, which kills all X11 windows and
+looks like a compositor freeze.
+
+Set fullscreen in the game's video settings. For a stronger guarantee, run it
+under gamescope, which nests the game in its own compositor so resolution
+changes never reach Hyprland at all — Steam launch options:
+
+```
+gamescope -W 2560 -H 1440 -r 144 -f -- gamemoderun %command%
+```
+
+Caelestia already tags the `gamescope` class opaque, immediate and
+idle-inhibiting, so it inherits the same treatment.
+
 ## Known issues
 
 **quickshell breaks on every Qt update.** `quickshell-git` links Qt *private*

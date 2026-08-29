@@ -168,14 +168,19 @@ hl.window_rule({ match = { class = "kitty" }, opacity = "0.8 0.8" })
 -- Chess GUI floats
 hl.window_rule({ match = { title = "Chess Board|Chess - Load Game" }, float = true })
 
--- Counter-Strike 2: own workspace, always fullscreen, never resized.
+-- Counter-Strike 2: its own workspace, with tearing for lower input latency.
+--
+-- Deliberately does NOT force fullscreen or suppress the client's
+-- maximize/fullscreen events. CS2 is an XWayland client that manages its own
+-- mode changes; making Hyprland refuse them meant that every in-game
+-- resolution change left the game inconsistent -- it segfaulted and took
+-- Xwayland down with it, killing every X11 window and freezing the session.
+--
+-- Enforce "always fullscreen" in CS2's own video settings instead, or run it
+-- under gamescope (see README) which isolates it from the compositor entirely.
 hl.window_rule({
-    match          = { class = "cs2|steam_app_730" },
-    workspace      = "10",
-    fullscreen     = true,
-    immediate      = true,
-    idle_inhibit   = "always",
-    no_max_size    = true,
-    -- Stops the game (or anything else) pulling it back out of fullscreen.
-    suppress_event = "maximize fullscreen",
+    match        = { class = "cs2|steam_app_730" },
+    workspace    = "10",
+    immediate    = true,
+    idle_inhibit = "always",
 })
