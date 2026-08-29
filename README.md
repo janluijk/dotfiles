@@ -132,13 +132,30 @@ and making Hyprland refuse them meant every in-game resolution change ended
 with CS2 segfaulting and Xwayland aborting, which kills all X11 windows and
 looks like a compositor freeze.
 
-Set fullscreen in the game's video settings. For a stronger guarantee, run it
-under gamescope, which nests the game in its own compositor so resolution
-changes never reach Hyprland at all — Steam launch options:
+**Do not change resolution from the in-game menu.** CS2 segfaults doing it
+(`SEGV_MAPERR` in a worker thread, no `NVRM Xid`, so it is the game rather than
+the GPU). With the rule above the session now survives that crash -- Xwayland
+stays up and only the game dies -- but the crash itself is not ours to fix.
+
+The game was found configured windowed at 1280x720 on a 2560x1440 display
+(`setting.fullscreen 0`, `defaultres 1280`), and resizing a *windowed* XWayland
+client is the path that crashes. Pin it instead, via Steam launch options:
+
+```
+-fullscreen -w 2560 -h 1440 -refresh 144
+```
+
+Better still, run it under gamescope, which nests the game in its own
+compositor so a resolution change never reaches Hyprland at all:
 
 ```
 gamescope -W 2560 -H 1440 -r 144 -f -- gamemoderun %command%
 ```
+
+Those settings live in
+`~/.local/share/Steam/userdata/<id>/730/local/cfg/cs2_video.txt` and in
+`localconfig.vdf`; both are rewritten by Steam on exit, so edit them with Steam
+closed, or just use the launch-options box in the UI.
 
 Caelestia already tags the `gamescope` class opaque, immediate and
 idle-inhibiting, so it inherits the same treatment.
