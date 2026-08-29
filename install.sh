@@ -143,6 +143,17 @@ post_install() {
     xdg-user-dirs-update && step "Refreshed XDG user dirs"
   fi
 
+  # Full SysRq, so a wedged session can still be rebooted cleanly with
+  # Alt+SysRq+REISUB instead of a hard power-off.
+  if ! sudo cmp -s "$DOTFILES_DIR/config/sysctl/99-sysrq.conf" /etc/sysctl.d/99-sysrq.conf; then
+    sudo install -o root -g root -m 0644 -D \
+      "$DOTFILES_DIR/config/sysctl/99-sysrq.conf" /etc/sysctl.d/99-sysrq.conf
+    sudo sysctl --system >/dev/null 2>&1
+    step "SysRq enabled (kernel.sysrq=$(sysctl -n kernel.sysrq))"
+  else
+    step "SysRq already configured"
+  fi
+
   # keyd remaps at the evdev layer (capslock <-> esc). Its config lives in
   # /etc, so it is not something dotbot can symlink -- install it here.
   if command -v keyd >/dev/null; then

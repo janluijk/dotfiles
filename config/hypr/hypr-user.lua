@@ -145,6 +145,10 @@ hl.bind("SUPER + ALT + M", hl.dsp.exec_cmd(dots .. "/reset-mouse.sh"))
 -- Caelestia's sidebar).
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("pkill -SIGUSR1 -f gpu-screen-recorder"))
 
+-- Panic button. If a game takes Xwayland down with it, Hyprland survives and
+-- its binds still fire, so this recovers the session without a reboot.
+hl.bind("SUPER + SHIFT + K", hl.dsp.exec_cmd(dots .. "/panic-kill-game.sh"))
+
 --------------------------------------------------------------------------
 ---- WINDOW RULES
 --------------------------------------------------------------------------

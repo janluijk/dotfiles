@@ -143,6 +143,45 @@ gamescope -W 2560 -H 1440 -r 144 -f -- gamemoderun %command%
 Caelestia already tags the `gamescope` class opaque, immediate and
 idle-inhibiting, so it inherits the same treatment.
 
+## Testing something that can take the session down
+
+Before triggering a suspected freeze, set up the way back in. In the CS2 case
+Hyprland itself survived -- only Xwayland and its X11 windows died -- so most
+recovery paths still work.
+
+**Escape hatches, in order of preference**
+
+1. `SUPER+SHIFT+K` -- panic kill (`config/hypr/panic-kill-game.sh`). Kills
+   cs2/gamescope, letting Xwayland respawn. Works whenever Hyprland is alive,
+   which was the case in the observed crash.
+2. `Ctrl+Alt+F2` -- a TTY login (`NAutoVTs=6`, so tty2-6 spawn on demand).
+   From there: `pkill -9 cs2`, or run the capture script below.
+3. `Alt+SysRq + R E I S U B` -- clean emergency reboot. Requires
+   `kernel.sysrq=1`, installed from `config/sysctl/99-sysrq.conf`; the Arch
+   default of 16 is sync-only and will NOT reboot.
+4. Hard power-off -- last resort, risks filesystem damage.
+
+**Capture the evidence before rebooting**
+
+```sh
+~/dotfiles/config/hypr/crash-capture.sh
+```
+
+Hyprland's log lives in `/run` (tmpfs) and is destroyed by a reboot, which is
+why the first CS2 freeze had to be reconstructed from the journal alone. This
+copies it, plus this and the previous boot's journal, coredumps, NVRM Xid
+errors and driver versions, into `~/crash-logs/<timestamp>/`. The journal is
+already persistent (`/var/log/journal`), so `journalctl -b -1` survives.
+
+**Protocol, least to most risky**
+
+1. Run CS2 under gamescope first (launch options above). A crash then kills
+   the nested compositor, not your Xwayland.
+2. Watch from a second TTY: `journalctl -f | grep -iE 'cs2|Xwayland|NVRM'`.
+3. Only then try it bare, and change resolution deliberately rather than
+   waiting to stumble into it.
+4. After any incident run the capture script *before* rebooting.
+
 ## Known issues
 
 **quickshell breaks on every Qt update.** `quickshell-git` links Qt *private*
