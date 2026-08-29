@@ -152,6 +152,36 @@ compositor so a resolution change never reaches Hyprland at all:
 gamescope -W 2560 -H 1440 -r 144 -f -- gamemoderun %command%
 ```
 
+### Mouse locks up / limited look angle
+
+A separate bug from the crash above. Symptom: you can look around a small
+angle, then the view smoothly slides back to where it started.
+
+That is the pointer constraint dropping out. SDL flips between relative mouse
+mode (free look) and absolute mode (pointer clamped to a region, view snaps
+back to wherever the cursor really is). Two things make it likely here:
+
+- Caelestia sets `SDL_VIDEODRIVER=wayland,x11,windows` globally
+  (`~/.config/hypr/hyprland/env.lua`), so CS2 -- which loads SDL3 -- runs as a
+  native Wayland client, and Source 2's Wayland pointer-lock path is the
+  fragile one. Forcing X11 routes it through XWayland's well-tested grabs.
+- The game is windowed at 1280x720, so the constraint region is that window
+  rather than the screen.
+
+Fix, simplest first:
+
+```
+SDL_VIDEODRIVER=x11 %command% -fullscreen -w 2560 -h 1440 -refresh 144
+```
+
+If it still drops out, let gamescope own the cursor -- `--force-grab-cursor`
+means "always use relative mouse mode instead of flipping dependent on cursor
+visibility", which is exactly this failure:
+
+```
+gamescope -W 2560 -H 1440 -r 144 -f --force-grab-cursor -- gamemoderun %command% -fullscreen
+```
+
 Those settings live in
 `~/.local/share/Steam/userdata/<id>/730/local/cfg/cs2_video.txt` and in
 `localconfig.vdf`; both are rewritten by Steam on exit, so edit them with Steam
