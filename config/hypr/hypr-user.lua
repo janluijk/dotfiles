@@ -53,6 +53,25 @@ hl.config({ general = { allow_tearing = true } })
 -- 10-bit mode" notification. Fullscreen now stays in plain SDR/sRGB.
 hl.config({ render = { cm_auto_hdr = 0 } })
 
+-- Pin the monitor to plain 8-bit sRGB. Turning cm_auto_hdr off alone was not
+-- enough: after an earlier HDR switch the HDMI connector's DRM "Colorspace"
+-- property stayed on BT2020_RGB while Hyprland was rendering sRGB, so the
+-- Samsung read sRGB pixels as BT.2020 and showed everything grey and washed
+-- out (check with `modetest -M nvidia-drm -c`: Colorspace must be 0/Default).
+-- supports_wide_color/supports_hdr = -1 stop Hyprland from ever signalling
+-- wide gamut or HDR on this 8-bit link, and an explicit rule for the output
+-- makes Hyprland apply the state again on reload.
+hl.monitor({
+    output              = "desc:Samsung Electric Company LC27G5xT HNAT304908",
+    mode                = "2560x1440@144",
+    position            = "0x0",
+    scale               = 1,
+    bitdepth            = 8,
+    cm                  = "srgb",
+    supports_wide_color = -1,
+    supports_hdr        = -1,
+})
+
 --------------------------------------------------------------------------
 ---- ENVIRONMENT
 --------------------------------------------------------------------------
