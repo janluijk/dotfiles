@@ -44,6 +44,15 @@ hl.config({
 -- `immediate` rule on gamescope/steam_app_* in hyprland/rules.lua inert.
 hl.config({ general = { allow_tearing = true } })
 
+-- No automatic HDR switching for fullscreen windows. With the default
+-- (cm_auto_hdr = 1) Hyprland flips the monitor into HDR/wide-gamut mode as
+-- soon as a fullscreen surface (game, HDR video) advertises HDR. The
+-- monitor runs at 8 bit -- the Samsung LC27G5xT on HDMI has no bandwidth for
+-- 10 bit at 2560x1440@144 -- so fullscreen came out with wrong, washed-out
+-- colours plus the "wide color gamut is enabled but the display is not in
+-- 10-bit mode" notification. Fullscreen now stays in plain SDR/sRGB.
+hl.config({ render = { cm_auto_hdr = 0 } })
+
 --------------------------------------------------------------------------
 ---- ENVIRONMENT
 --------------------------------------------------------------------------
